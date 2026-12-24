@@ -15,19 +15,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install LLVM
-        run: brew install llvm
+      - name: Locate preinstalled LLVM
+        run: |
+          LLVM_PREFIX="$(brew --prefix llvm@18)"
+          test -x "$LLVM_PREFIX/bin/clang++"
+          test -x "$LLVM_PREFIX/bin/ld64.lld"
+          echo "LLVM_PREFIX=$LLVM_PREFIX" >> "$GITHUB_ENV"
 
       - name: Build
-        env:
-          LLVM_PREFIX: ${{ env.HOMEBREW_PREFIX }}/opt/llvm
         run: |
           SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
-          export PATH="$(brew --prefix llvm)/bin:$PATH"
           python3 tools/build.py \
             --sdk "$SDK_PATH" \
-            --cxx "$(brew --prefix llvm)/bin/clang++" \
-            --linker "$(brew --prefix llvm)/bin/ld64.lld"
+            --cxx "$LLVM_PREFIX/bin/clang++" \
+            --linker "$LLVM_PREFIX/bin/ld64.lld"
 
       - name: Validate artifact
         run: |
