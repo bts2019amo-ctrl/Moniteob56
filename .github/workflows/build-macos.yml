@@ -1,0 +1,43 @@
+name: Build iOS dylib on macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-14
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install LLVM
+        run: brew install llvm
+
+      - name: Build
+        env:
+          LLVM_PREFIX: ${{ env.HOMEBREW_PREFIX }}/opt/llvm
+        run: |
+          SDK_PATH="$(xcrun --sdk iphoneos --show-sdk-path)"
+          export PATH="$(brew --prefix llvm)/bin:$PATH"
+          python3 tools/build.py \
+            --sdk "$SDK_PATH" \
+            --cxx "$(brew --prefix llvm)/bin/clang++" \
+            --linker "$(brew --prefix llvm)/bin/ld64.lld"
+
+      - name: Validate artifact
+        run: |
+          file out/FF_Panel_5656_Monite_OB56_NO_API.dylib
+          xcrun --sdk iphoneos otool -hv out/FF_Panel_5656_Monite_OB56_NO_API.dylib
+
+      - name: Upload dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FF_Panel_5656_Monite_OB56_NO_API-macos
+          path: out/FF_Panel_5656_Monite_OB56_NO_API.dylib
+          if-no-files-found: error
+          retention-days: 30
